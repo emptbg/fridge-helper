@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>냉장고를 부탁해 — 데모</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+
+      :root {
+        --bg: #f2f5f3;
+        --surface: #ffffff;
+        --surface-2: #e8efec;
+        --ink: #17251f;
+        --ink-2: #4c5d55;
+        --ink-3: #7d8f86;
+        --line: #d9e2dd;
+        --accent: #0e7a5f;
+        --accent-ink: #ffffff;
+        --accent-soft: #dff0e9;
+        --warn: #b45309;
+        --warn-soft: #fdf0dc;
+        --danger: #b3352c;
+        --danger-soft: #fbe7e4;
+        --cold: #2563eb;
+        --cold-soft: #e3ecfd;
+        --shadow: 0 1px 2px rgba(23, 37, 31, .06), 0 8px 24px rgba(23, 37, 31, .06);
+        --radius: 14px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #101613;
+          --surface: #1a211d;
+          --surface-2: #232c27;
+          --ink: #eef4f1;
+          --ink-2: #b3c2ba;
+          --ink-3: #82958a;
+          --line: #2e3a34;
+          --accent: #2fbf9a;
+          --accent-ink: #0b1512;
+          --accent-soft: #173b31;
+          --warn: #f0b269;
+          --warn-soft: #3d2c14;
+          --danger: #f08a80;
+          --danger-soft: #40201c;
+          --cold: #8db1f7;
+          --cold-soft: #1d2c47;
+          --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Pretendard Variable", Pretendard, -apple-system, "Segoe UI", "Malgun Gothic", sans-serif;
+        line-height: 1.45;
+      }
+      .wrap { max-width: 760px; margin: 0 auto; padding: 20px 16px 56px; }
+
+      /* ---------- header ---------- */
+      header.top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+      h1 { font-size: 26px; font-weight: 800; letter-spacing: -.02em; margin: 0; }
+      .today { color: var(--ink-2); font-size: 14px; margin-top: 3px; }
+      .demo-badge {
+        flex: none; font-size: 12px; font-weight: 700; letter-spacing: .04em;
+        color: var(--accent); background: var(--accent-soft);
+        border: 1px solid var(--accent); border-radius: 999px; padding: 6px 11px; margin-top: 4px;
+      }
+
+      .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; }
+      .stat { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 13px 14px; box-shadow: var(--shadow); }
+      .stat b { display: block; font-size: 24px; font-weight: 800; letter-spacing: -.02em; }
+      .stat span { font-size: 13px; color: var(--ink-2); }
+      .stat.warn b { color: var(--warn); }
+      .stat.danger b { color: var(--danger); }
+
+      /* ---------- controls ---------- */
+      .controls { display: flex; gap: 8px; margin-bottom: 12px; }
+      .search { position: relative; flex: 1; }
+      .search svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); width: 17px; height: 17px; color: var(--ink-3); pointer-events: none; }
+      .search input {
+        width: 100%; height: 44px; border: 1px solid var(--line); border-radius: 12px;
+        background: var(--surface); color: var(--ink); font: inherit; font-size: 15px; padding: 0 12px 0 36px;
+      }
+      .search input::placeholder { color: var(--ink-3); }
+      select.sort {
+        height: 44px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface);
+        color: var(--ink); font: inherit; font-size: 14px; padding: 0 8px;
+      }
+      .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+      .tab {
+        border: 1px solid var(--line); background: var(--surface); color: var(--ink-2);
+        border-radius: 999px; padding: 8px 15px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; min-height: 38px;
+      }
+      .tab[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+      .tab .n { opacity: .65; font-weight: 600; margin-left: 3px; }
+
+      /* ---------- item grid ---------- */
+      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(228px, 1fr)); gap: 12px; }
+      .card {
+        background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+        padding: 15px 15px 13px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 9px;
+      }
+      .card.soon { border-color: var(--warn); }
+      .card.over { border-color: var(--danger); }
+      .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+      .item-name { font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+      .chips { display: flex; gap: 5px; flex-wrap: wrap; }
+      .chip { font-size: 11.5px; font-weight: 600; border-radius: 6px; padding: 3px 7px; background: var(--surface-2); color: var(--ink-2); }
+      .chip.loc-frozen { background: var(--cold-soft); color: var(--cold); }
+      .chip.loc-fridge { background: var(--accent-soft); color: var(--accent); }
+      .dday { flex: none; font-size: 12.5px; font-weight: 800; border-radius: 999px; padding: 4px 9px; background: var(--surface-2); color: var(--ink-2); }
+      .dday.soon { background: var(--warn-soft); color: var(--warn); }
+      .dday.over { background: var(--danger-soft); color: var(--danger); }
+      .expiry { font-size: 13.5px; color: var(--ink-2); }
+      .expiry b { color: var(--ink); font-weight: 600; }
+      .qty-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; flex-wrap: wrap; }
+      .qty { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--line); border-radius: 999px; padding: 2px; }
+      .qty button {
+        width: 36px; height: 36px; border: 0; border-radius: 999px; background: transparent; color: var(--ink);
+        font-size: 18px; font-weight: 700; cursor: pointer; line-height: 1;
+      }
+      .qty button:active { background: var(--surface-2); }
+      .qty .val { min-width: 52px; text-align: center; font-size: 14.5px; font-weight: 700; }
+      .actions { display: flex; gap: 6px; flex: 1; }
+      .actions .btn { flex: 1; white-space: nowrap; }
+      .btn {
+        border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+        border-radius: 10px; padding: 8px 12px; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; min-height: 38px;
+      }
+      .btn.eat { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      .btn:active { transform: translateY(1px); }
+      .empty {
+        border: 1.5px dashed var(--line); border-radius: var(--radius); padding: 34px 16px;
+        text-align: center; color: var(--ink-2); font-size: 15px; background: transparent;
+      }
+
+      /* ---------- sections ---------- */
+      section.block { margin-top: 30px; }
+      h2 { font-size: 19px; font-weight: 800; letter-spacing: -.015em; margin: 0 0 4px; }
+      .sub { color: var(--ink-2); font-size: 13.5px; margin: 0 0 13px; }
+      .recipes { display: grid; grid-template-columns: repeat(auto-fill, minmax(228px, 1fr)); gap: 12px; }
+      .recipe { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 15px; box-shadow: var(--shadow); }
+      .recipe h3 { margin: 0 0 6px; font-size: 16px; font-weight: 700; }
+      .recipe p { margin: 0 0 10px; font-size: 13.5px; color: var(--ink-2); }
+      .recipe .use { display: flex; flex-wrap: wrap; gap: 5px; }
+      .recipe .use span { font-size: 12px; font-weight: 600; background: var(--accent-soft); color: var(--accent); border-radius: 6px; padding: 3px 7px; }
+      .recipe .use span.miss { background: var(--surface-2); color: var(--ink-3); }
+
+      /* ---------- add form ---------- */
+      form.add { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
+      .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .form-grid label { display: block; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+      .form-grid input, .form-grid select {
+        width: 100%; margin-top: 5px; height: 42px; border: 1px solid var(--line); border-radius: 10px;
+        background: var(--bg); color: var(--ink); font: inherit; font-size: 15px; padding: 0 10px;
+      }
+      .form-grid .wide { grid-column: 1 / -1; }
+      form.add .submit {
+        margin-top: 12px; width: 100%; height: 46px; border: 0; border-radius: 11px; cursor: pointer;
+        background: var(--accent); color: var(--accent-ink); font: inherit; font-size: 15px; font-weight: 700;
+      }
+
+      /* ---------- history ---------- */
+      .history { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+      .history li {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; font-size: 14px;
+      }
+      .history .what { color: var(--ink-2); }
+      .history .what b { color: var(--ink); }
+      .undo { border: 0; background: transparent; color: var(--accent); font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; padding: 8px 6px; min-height: 38px; }
+      .none-note { color: var(--ink-3); font-size: 14px; }
+
+      /* ---------- toast ---------- */
+      .toast {
+        position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translate(-50%, 16px);
+        background: var(--ink); color: var(--bg); font-size: 14px; font-weight: 600;
+        border-radius: 999px; padding: 11px 18px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+        max-width: calc(100vw - 32px); text-align: center; z-index: 10;
+      }
+      .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+      footer { margin-top: 36px; color: var(--ink-3); font-size: 12.5px; text-align: center; }
+
+      @media (max-width: 480px) {
+        h1 { font-size: 23px; }
+        .stats { gap: 8px; }
+        .stat b { font-size: 21px; }
+        .grid, .recipes { grid-template-columns: 1fr 1fr; }
+        .card { padding: 13px 12px 11px; }
+        .item-name { font-size: 15.5px; }
+        .qty .val { min-width: 40px; font-size: 13.5px; }
+        .qty button { width: 34px; height: 34px; }
+        .actions { flex-direction: column; width: 100%; }
+        .qty-row { flex-wrap: wrap; }
+        .btn { flex: 1; }
+      }
+      @media (max-width: 380px) {
+        .grid, .recipes { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="top">
+        <div>
+          <h1>냉장고를 부탁해</h1>
+          <p class="today" id="todayLine"></p>
+        </div>
+        <span class="demo-badge">DEMO · 샘플 데이터</span>
+      </header>
+
+      <div class="stats" role="group" aria-label="재료 현황 요약">
+        <div class="stat"><b id="statTotal">0</b><span>전체 재료</span></div>
+        <div class="stat warn"><b id="statSoon">0</b><span>3일 안에 만료</span></div>
+        <div class="stat danger"><b id="statOver">0</b><span>기한 지남</span></div>
+      </div>
+
+      <div class="controls">
+        <div class="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+          <input type="search" id="searchInput" placeholder="재료 이름 검색" aria-label="재료 이름 검색" />
+        </div>
+        <select class="sort" id="sortSelect" aria-label="정렬 방식">
+          <option value="expiry">기한 임박순</option>
+          <option value="name">이름순</option>
+          <option value="recent">최근 등록순</option>
+        </select>
+      </div>
+
+      <div class="tabs" id="tabs" role="group" aria-label="보관 장소 필터"></div>
+
+      <main>
+        <div class="grid" id="grid"></div>
+        <div class="empty" id="emptyBox" hidden>여기에 재료가 없어요. 아래에서 새 재료를 넣어보세요.</div>
+
+        <section class="block" aria-labelledby="recipeTitle">
+          <h2 id="recipeTitle">이 재료로 뭐 해먹지?</h2>
+          <p class="sub">기한이 가까운 재료부터 쓰는 메뉴예요.</p>
+          <div class="recipes" id="recipes"></div>
+        </section>
+
+        <section class="block" aria-labelledby="addTitle">
+          <h2 id="addTitle">재료 넣기</h2>
+          <p class="sub">장 봐온 재료를 넣어보세요. 날짜를 비우면 종류별 평균 보관일수로 자동 계산돼요.</p>
+          <form class="add" id="addForm">
+            <div class="form-grid">
+              <label class="wide">재료 이름
+                <input type="text" id="fName" required placeholder="예: 돼지고기 목살" autocomplete="off" />
+              </label>
+              <label>보관 장소
+                <select id="fLoc">
+                  <option value="fridge">냉장실</option>
+                  <option value="frozen">냉동실</option>
+                  <option value="pantry">팬트리</option>
+                </select>
+              </label>
+              <label>종류
+                <select id="fCat">
+                  <option>육류</option><option>채소</option><option>유제품</option>
+                  <option>과일</option><option>가공식품</option><option>양념·소스</option><option>기타</option>
+                </select>
+              </label>
+              <label>수량
+                <input type="text" id="fQty" placeholder="예: 1팩" autocomplete="off" />
+              </label>
+              <label>소비기한
+                <input type="date" id="fDate" />
+              </label>
+            </div>
+            <button class="submit" type="submit">냉장고에 넣기</button>
+          </form>
+        </section>
+
+        <section class="block" aria-labelledby="histTitle">
+          <h2 id="histTitle">처리한 재료</h2>
+          <p class="sub">먹었거나 버린 재료가 여기 쌓여요. 잘못 눌렀으면 되돌릴 수 있어요.</p>
+          <ul class="history" id="history"></ul>
+          <p class="none-note" id="histNone">아직 처리한 재료가 없어요.</p>
+        </section>
+      </main>
+
+      <footer>샘플 데이터로 만든 데모 화면이에요. 눌러본 내용은 이 화면에서만 바뀌고 저장되지 않아요.</footer>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var LOCATIONS = [
+          { id: "all", label: "전체" },
+          { id: "fridge", label: "냉장실" },
+          { id: "frozen", label: "냉동실" },
+          { id: "pantry", label: "팬트리" }
+        ];
+        var LOC_LABEL = { fridge: "냉장실", frozen: "냉동실", pantry: "팬트리" };
+        /* 종류별 평균 보관일수 (날짜 미입력 시 자동 계산) */
+        var SHELF = { "육류": 3, "채소": 5, "유제품": 7, "과일": 7, "가공식품": 14, "양념·소스": 90, "기타": 7 };
+        var FROZEN_BONUS = 27; /* 냉동이면 평균 보관일수에 가산 */
+
+        var DAY = 86400000;
+        function dayOffset(n) { var d = new Date(); d.setHours(0, 0, 0, 0); return new Date(d.getTime() + n * DAY); }
+        function fmtDate(d) {
+          var wd = ["일", "월", "화", "수", "목", "금", "토"][d.getDay()];
+          return (d.getMonth() + 1) + "월 " + d.getDate() + "일 (" + wd + ")";
+        }
+        function dday(item) {
+          var today = new Date(); today.setHours(0, 0, 0, 0);
+          return Math.round((item.expiry - today) / DAY);
+        }
+
+        var seq = 0;
+        function mk(name, cat, loc, qty, qtyNum, unit, off) {
+          seq += 1;
+          return { id: seq, name: name, cat: cat, loc: loc, qtyLabel: qty, qtyNum: qtyNum, unit: unit, expiry: dayOffset(off), added: seq };
+        }
+
+        var items = [
+          mk("돼지 삼겹살", "육류", "fridge", "600g", 600, "g", 1),
+          mk("묵은지 김치", "가공식품", "fridge", "반 포기", null, "", 12),
+          mk("계란", "유제품", "fridge", "15개", 15, "개", 6),
+          mk("우유", "유제품", "fridge", "1개", 1, "개", 2),
+          mk("두부", "가공식품", "fridge", "1모", 1, "모", 0),
+          mk("양파", "채소", "pantry", "5개", 5, "개", 9),
+          mk("대파", "채소", "fridge", "1단", 1, "단", 3),
+          mk("당근", "채소", "fridge", "3개", 3, "개", 8),
+          mk("슬라이스 치즈", "유제품", "fridge", "8장", 8, "장", 15),
+          mk("그릭요거트", "유제품", "fridge", "2개", 2, "개", -1),
+          mk("냉동 만두", "가공식품", "frozen", "1봉", 1, "봉", 40),
+          mk("닭가슴살", "육류", "frozen", "4팩", 4, "팩", 55),
+          mk("고등어", "육류", "frozen", "2마리", 2, "마리", 30),
+          mk("바닐라 아이스크림", "가공식품", "frozen", "1통", 1, "통", 70),
+          mk("사과", "과일", "fridge", "4개", 4, "개", 10),
+          mk("감자", "채소", "pantry", "6개", 6, "개", 14),
+          mk("버터", "유제품", "fridge", "1개", 1, "개", 25),
+          mk("고추장", "양념·소스", "pantry", "1통", 1, "통", 120)
+        ];
+
+        var RECIPES = [
+          { title: "바삭 삼겹살 구이", desc: "껍질 쪽부터 바삭하게 굽는 게 포인트. 고기 조각은 작게 잘라주면 먹기 좋아요.", needs: ["돼지 삼겹살", "묵은지 김치"] },
+          { title: "김치볶음밥", desc: "묵은지랑 삼겹살 남은 걸 잘게 썰어 볶으면 한 끼 해결. 계란 프라이 하나 올리면 끝.", needs: ["묵은지 김치", "돼지 삼겹살", "계란", "대파"] },
+          { title: "만두국", desc: "냉동 만두에 계란 풀고 대파 송송. 국물에 간장 한 숟갈이면 충분해요.", needs: ["냉동 만두", "계란", "대파"] },
+          { title: "계란말이", desc: "당근이랑 대파를 잘게 다져 넣으면 색도 예쁘고 골라낼 게 없어요.", needs: ["계란", "당근", "대파"] },
+          { title: "두부김치", desc: "오늘 기한인 두부부터 쓰는 메뉴. 두부는 데쳐서 내면 김치랑 잘 어울려요.", needs: ["두부", "묵은지 김치"] },
+          { title: "감자채볶음", desc: "감자를 가늘게 채 썰어 볶는 밑반찬. 양파를 같이 넣으면 단맛이 돌아요.", needs: ["감자", "양파"] }
+        ];
+
+        var state = { loc: "all", query: "", sort: "expiry" };
+        var history = [];
+
+        var grid = document.getElementById("grid");
+        var emptyBox = document.getElementById("emptyBox");
+        var tabsEl = document.getElementById("tabs");
+        var toastEl = document.getElementById("toast");
+        var toastTimer = null;
+
+        function showToast(msg) {
+          toastEl.textContent = msg;
+          toastEl.classList.add("show");
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 2200);
+        }
+
+        function esc(s) {
+          return String(s).replace(/[&<>"']/g, function (c) {
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+          });
+        }
+
+        function visibleItems() {
+          var list = items.filter(function (it) {
+            if (state.loc !== "all" && it.loc !== state.loc) return false;
+            if (state.query && it.name.indexOf(state.query) === -1) return false;
+            return true;
+          });
+          list.sort(function (a, b) {
+            if (state.sort === "name") return a.name.localeCompare(b.name, "ko");
+            if (state.sort === "recent") return b.added - a.added;
+            return a.expiry - b.expiry;
+          });
+          return list;
+        }
+
+        function renderTabs() {
+          tabsEl.innerHTML = "";
+          LOCATIONS.forEach(function (loc) {
+            var n = loc.id === "all" ? items.length : items.filter(function (i) { return i.loc === loc.id; }).length;
+            var b = document.createElement("button");
+            b.type = "button";
+            b.className = "tab";
+            b.setAttribute("aria-pressed", state.loc === loc.id ? "true" : "false");
+            b.innerHTML = esc(loc.label) + '<span class="n">' + n + "</span>";
+            b.addEventListener("click", function () { state.loc = loc.id; render(); });
+            tabsEl.appendChild(b);
+          });
+        }
+
+        function renderStats() {
+          var soon = 0, over = 0;
+          items.forEach(function (it) {
+            var d = dday(it);
+            if (d < 0) over += 1; else if (d <= 3) soon += 1;
+          });
+          document.getElementById("statTotal").textContent = items.length;
+          document.getElementById("statSoon").textContent = soon;
+          document.getElementById("statOver").textContent = over;
+        }
+
+        function renderGrid() {
+          var list = visibleItems();
+          grid.innerHTML = "";
+          emptyBox.hidden = list.length > 0;
+          list.forEach(function (it) {
+            var d = dday(it);
+            var cls = d < 0 ? "over" : (d <= 3 ? "soon" : "");
+            var badge = d < 0 ? "기한 지남" : (d === 0 ? "오늘까지" : "D-" + d);
+            var card = document.createElement("article");
+            card.className = "card" + (cls ? " " + cls : "");
+            var qtyHtml;
+            if (it.qtyNum !== null) {
+              qtyHtml = '<div class="qty" aria-label="수량 조절">' +
+                '<button type="button" data-act="minus" aria-label="수량 줄이기">−</button>' +
+                '<span class="val">' + it.qtyNum + esc(it.unit) + "</span>" +
+                '<button type="button" data-act="plus" aria-label="수량 늘리기">+</button></div>';
+            } else {
+              qtyHtml = '<span class="val" style="font-weight:700;font-size:14.5px">' + esc(it.qtyLabel) + "</span>";
+            }
+            card.innerHTML =
+              '<div class="card-head"><span class="item-name">' + esc(it.name) + '</span>' +
+              '<span class="dday' + (cls ? " " + cls : "") + '">' + badge + "</span></div>" +
+              '<div class="chips"><span class="chip loc-' + it.loc + '">' + LOC_LABEL[it.loc] + "</span>" +
+              '<span class="chip">' + esc(it.cat) + "</span></div>" +
+              '<p class="expiry" style="margin:0">소비기한 <b>' + fmtDate(it.expiry) + "</b></p>" +
+              '<div class="qty-row">' + qtyHtml +
+              '<div class="actions"><button type="button" class="btn eat" data-act="eat">먹었어요</button>' +
+              '<button type="button" class="btn" data-act="trash">버렸어요</button></div></div>';
+
+            card.addEventListener("click", function (e) {
+              var btn = e.target.closest("button");
+              if (!btn) return;
+              var act = btn.getAttribute("data-act");
+              if (act === "plus" || act === "minus") {
+                it.qtyNum += act === "plus" ? 1 : -1;
+                if (it.qtyNum <= 0) { removeItem(it, "eat"); return; }
+                render();
+              } else if (act === "eat") { removeItem(it, "eat"); }
+              else if (act === "trash") { removeItem(it, "trash"); }
+            });
+            grid.appendChild(card);
+          });
+        }
+
+        function removeItem(it, how) {
+          items = items.filter(function (x) { return x.id !== it.id; });
+          history.unshift({ item: it, how: how });
+          showToast(how === "eat" ? it.name + " — 맛있게 먹은 걸로 처리했어요" : it.name + " — 버린 걸로 처리했어요");
+          render();
+        }
+
+        function renderHistory() {
+          var ul = document.getElementById("history");
+          ul.innerHTML = "";
+          document.getElementById("histNone").style.display = history.length ? "none" : "";
+          history.forEach(function (h, idx) {
+            var li = document.createElement("li");
+            li.innerHTML = '<span class="what"><b>' + esc(h.item.name) + "</b> · " +
+              (h.how === "eat" ? "먹음" : "버림") + " · " + LOC_LABEL[h.item.loc] + "</span>";
+            var u = document.createElement("button");
+            u.type = "button"; u.className = "undo"; u.textContent = "되돌리기";
+            u.addEventListener("click", function () {
+              history.splice(idx, 1);
+              items.push(h.item);
+              showToast(h.item.name + " — 다시 냉장고에 넣었어요");
+              render();
+            });
+            li.appendChild(u);
+            ul.appendChild(li);
+          });
+        }
+
+        function renderRecipes() {
+          var box = document.getElementById("recipes");
+          box.innerHTML = "";
+          var names = {};
+          items.forEach(function (it) { names[it.name] = true; });
+          var scored = RECIPES.map(function (r) {
+            var have = r.needs.filter(function (n) { return names[n]; });
+            var urgent = have.filter(function (n) {
+              var it = items.filter(function (x) { return x.name === n; })[0];
+              return it && dday(it) <= 3;
+            });
+            return { r: r, have: have, urgent: urgent.length };
+          }).filter(function (s) { return s.have.length >= 2; });
+          scored.sort(function (a, b) { return b.urgent - a.urgent || b.have.length - a.have.length; });
+          scored.slice(0, 3).forEach(function (s) {
+            var div = document.createElement("div");
+            div.className = "recipe";
+            var useHtml = s.r.needs.map(function (n) {
+              return names[n] ? "<span>" + esc(n) + "</span>" : '<span class="miss">' + esc(n) + " 없음</span>";
+            }).join("");
+            div.innerHTML = "<h3>" + esc(s.r.title) + "</h3><p>" + esc(s.r.desc) + '</p><div class="use">' + useHtml + "</div>";
+            box.appendChild(div);
+          });
+          if (!scored.length) box.innerHTML = '<p class="none-note">지금 재료로는 추천할 메뉴가 없어요.</p>';
+        }
+
+        function render() { renderTabs(); renderStats(); renderGrid(); renderHistory(); renderRecipes(); }
+
+        document.getElementById("searchInput").addEventListener("input", function (e) {
+          state.query = e.target.value.trim(); renderGrid();
+        });
+        document.getElementById("sortSelect").addEventListener("change", function (e) {
+          state.sort = e.target.value; renderGrid();
+        });
+
+        document.getElementById("addForm").addEventListener("submit", function (e) {
+          e.preventDefault();
+          var name = document.getElementById("fName").value.trim();
+          if (!name) return;
+          var loc = document.getElementById("fLoc").value;
+          var cat = document.getElementById("fCat").value;
+          var qtyRaw = document.getElementById("fQty").value.trim();
+          var dateVal = document.getElementById("fDate").value;
+          var expiry;
+          if (dateVal) {
+            var parts = dateVal.split("-");
+            expiry = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+          } else {
+            var days = SHELF[cat] || 7;
+            if (loc === "frozen") days += FROZEN_BONUS;
+            expiry = dayOffset(days);
+          }
+          var m = qtyRaw.match(/^(\d+)\s*(.*)$/);
+          seq += 1;
+          items.push({
+            id: seq, name: name, cat: cat, loc: loc,
+            qtyLabel: qtyRaw || "1개",
+            qtyNum: m ? Number(m[1]) : null,
+            unit: m ? m[2] : "",
+            expiry: expiry, added: seq
+          });
+          e.target.reset();
+          showToast(name + " — 냉장고에 넣었어요 (기한 " + fmtDate(expiry) + ")");
+          state.loc = "all";
+          render();
+        });
+
+        var now = new Date();
+        document.getElementById("todayLine").textContent = "오늘은 " + fmtDate(now) + " · 냉장고에 뭐가 남았나 볼까요";
+        render();
+      })();
+    </script>
+  </body>
+</html>
